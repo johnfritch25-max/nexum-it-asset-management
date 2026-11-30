@@ -146,6 +146,26 @@
                             <li class="submenu-item {% if submenu == 'hr_payroll' %}active{% endif %}">
                                 <a href="{% url 'hr:payroll_list' %}">Payroll</a>
                             </li>
+                            <li class="submenu-item {% if submenu == 'hr_akaunting' %}active{% endif %}">
+                                <a href="{% url 'hr:akaunting_sync' %}">Akaunting Sync</a>
+                            </li>
+                        </ul>
+                    </li>
+                    <li class="sidebar-item has-sub">
+                        <a href="javascript:void(0)" class="sidebar-link">
+                            <i class="bi bi-diagram-3-fill"></i>
+                            <span>ERP Modules</span>
+                        </a>
+                        <ul class="submenu">
+                            <li class="submenu-item">
+                                <a href="http://52.63.120.227/" target="_blank" rel="noopener noreferrer">E-Commerce (Jhonzen)</a>
+                            </li>
+                            <li class="submenu-item">
+                                <a href="http://13.210.120.80:8000/" target="_blank" rel="noopener noreferrer">Invoice Ninja (Mark)</a>
+                            </li>
+                            <li class="submenu-item">
+                                <a href="http://52.63.128.244/" target="_blank" rel="noopener noreferrer">Akaunting (Judy)</a>
+                            </li>
                         </ul>
                     </li>
                 {% endif %}

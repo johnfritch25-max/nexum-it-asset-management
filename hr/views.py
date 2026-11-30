@@ -5,7 +5,13 @@ from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from assets.models import AssignAsset
+from assets.models import Asset, AssignAsset, MaintenanceRecord
+from .akaunting import (
+    get_akaunting_config,
+    is_akaunting_configured,
+    push_expense_to_akaunting,
+    test_akaunting_connection,
+)
 from .forms import (
     AttendanceForm,
     EmployeeProfileForm,
@@ -370,3 +376,69 @@ def payroll_mark_paid(request, pk):
         payroll.save(update_fields=["status", "paid_at"])
         messages.success(request, "Payroll marked as paid.")
     return redirect("hr:payroll_list")
+
+
+@login_required
+def akaunting_sync(request):
+    """Dashboard to test Akaunting connectivity and push HR/Asseto expenses to Akaunting."""
+    cfg = get_akaunting_config()
+    org = getattr(request.user, "organization", None)
+
+    payrolls = _org_filter(
+        request, PayrollRecord.objects.select_related("employee")
+    ).order_by("-period_end")[:15]
+    assets_qs = Asset.objects.filter(is_deleted=False, price__isnull=False, price__gt=0)
+    maint_qs = MaintenanceRecord.objects.select_related("asset").all()
+    if org:
+        assets_qs = assets_qs.filter(organization=org)
+        maint_qs = maint_qs.filter(organization=org)
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "test":
+            ok, msg = test_akaunting_connection()
+            (messages.success if ok else messages.error)(request, msg)
+        elif action == "sync_payroll":
+            rec = get_object_or_404(PayrollRecord, pk=request.POST.get("record_id"))
+            ok, msg = push_expense_to_akaunting(
+                amount=rec.net_pay,
+                paid_at=rec.paid_at or rec.period_end,
+                description=f"HR Payroll: {rec.employee.get_full_name()} ({rec.period_start} to {rec.period_end})",
+                reference=f"PAY-{str(rec.id)[:8].upper()}",
+            )
+            (messages.success if ok else messages.error)(request, msg)
+        elif action == "sync_asset":
+            asset = get_object_or_404(Asset, pk=request.POST.get("record_id"))
+            ok, msg = push_expense_to_akaunting(
+                amount=asset.price,
+                paid_at=asset.purchase_date or timezone.localdate(),
+                description=f"Asseto Equipment Purchase: {asset.name} ({asset.tag})",
+                reference=f"AST-{asset.tag or str(asset.id)[:8]}",
+            )
+            (messages.success if ok else messages.error)(request, msg)
+        elif action == "sync_maintenance":
+            rec = get_object_or_404(MaintenanceRecord, pk=request.POST.get("record_id"))
+            ok, msg = push_expense_to_akaunting(
+                amount=rec.cost,
+                paid_at=rec.date,
+                description=f"Asseto Maintenance: {rec.maintenance_type} - {rec.asset.name} ({rec.service_id})",
+                reference=f"MNT-{rec.service_id}",
+            )
+            (messages.success if ok else messages.error)(request, msg)
+        return redirect("hr:akaunting_sync")
+
+    return render(
+        request,
+        "hr/akaunting_sync.html",
+        {
+            "sidebar": "hr",
+            "submenu": "hr_akaunting",
+            "akaunting_configured": is_akaunting_configured(),
+            "akaunting_url": cfg["url"],
+            "akaunting_company_id": cfg["company_id"],
+            "payrolls": payrolls,
+            "assets": assets_qs[:15],
+            "maintenances": maint_qs[:15],
+        },
+    )
+
