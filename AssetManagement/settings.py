@@ -128,6 +128,7 @@ TRACEBACK_LOCALS_MAX_LENGTH = None  # Set to None to show full locals informatio
 PRINT_TRACEBACK_INFO_TO_CONSOLE = True  # Set to False if not required
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "hr.middleware.ErpCorsMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
