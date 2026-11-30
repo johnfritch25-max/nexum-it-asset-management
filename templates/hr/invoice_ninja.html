@@ -1,0 +1,102 @@
+{% extends 'layouts/main-layout.html' %}
+{% load static %}
+
+{% block title %}ERP — Invoice Ninja (Mark){% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="mb-0">Invoice Ninja Viewer (Billing, Receipts &amp; Customers)</h2>
+    <p class="text-muted mb-0">
+      Source: <strong>{{ invoice_ninja_url|default:"Not configured in .env" }}</strong>
+    </p>
+  </div>
+  <div>
+    <form method="post" class="d-inline">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-primary">
+        <i class="bi bi-plug"></i> Test Invoice Ninja Connection
+      </button>
+    </form>
+  </div>
+</div>
+
+{% if fetch_error %}
+<div class="alert alert-warning">{{ fetch_error }}</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header fw-bold">Recent Invoices</div>
+      <div class="card-body table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr><th>Number</th><th>Date</th><th>Amount</th><th>Balance</th></tr>
+          </thead>
+          <tbody>
+            {% for inv in invoices %}
+            <tr>
+              <td>{{ inv.number|default:"—" }}</td>
+              <td>{{ inv.date|default:"—" }}</td>
+              <td>{{ inv.amount }}</td>
+              <td>{{ inv.balance }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-muted">No invoices found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header fw-bold">Customer Contacts</div>
+      <div class="card-body table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr><th>Name</th><th>Paid to Date</th><th>Balance</th></tr>
+          </thead>
+          <tbody>
+            {% for cl in clients %}
+            <tr>
+              <td>{{ cl.display_name|default:cl.name }}</td>
+              <td>{{ cl.paid_to_date }}</td>
+              <td>{{ cl.balance }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="text-center text-muted">No customers found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header fw-bold">Recent Payments / Receipts</div>
+      <div class="card-body table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr><th>Number</th><th>Date</th><th>Amount</th></tr>
+          </thead>
+          <tbody>
+            {% for pay in payments %}
+            <tr>
+              <td>{{ pay.number|default:"—" }}</td>
+              <td>{{ pay.date|default:"—" }}</td>
+              <td>{{ pay.amount }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="text-center text-muted">No payments found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

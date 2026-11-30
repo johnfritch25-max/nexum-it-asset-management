@@ -34,6 +34,8 @@ urlpatterns = [
     path("payroll/<uuid:pk>/mark-paid/", views.payroll_mark_paid, name="payroll_mark_paid"),
     # Akaunting Sync
     path("akaunting-sync/", views.akaunting_sync, name="akaunting_sync"),
+    # Invoice Ninja Viewer
+    path("invoice-ninja/", views.invoice_ninja_view, name="invoice_ninja_view"),
 ]
 
 hr_api_url_patterns = [

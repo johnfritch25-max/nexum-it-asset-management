@@ -13,6 +13,11 @@ from .akaunting import (
     push_expense_to_akaunting,
     test_akaunting_connection,
 )
+from .invoiceninja import (
+    fetch_invoice_ninja_overview,
+    get_invoice_ninja_config,
+    test_invoice_ninja_connection,
+)
 from .forms import (
     AttendanceForm,
     EmployeeProfileForm,
@@ -447,6 +452,31 @@ def akaunting_sync(request):
             "akaunting_items": akaunting_items,
             "akaunting_transactions": akaunting_transactions,
             "akaunting_fetch_error": akaunting_fetch_error,
+        },
+    )
+
+
+@login_required
+def invoice_ninja_view(request):
+    """Display live invoices, customers, and payments from Mark's Invoice Ninja."""
+    if request.method == "POST":
+        ok, msg = test_invoice_ninja_connection()
+        (messages.success if ok else messages.error)(request, msg)
+        return redirect("hr:invoice_ninja_view")
+
+    cfg = get_invoice_ninja_config()
+    clients, invoices, payments, fetch_error = fetch_invoice_ninja_overview()
+    return render(
+        request,
+        "hr/invoice_ninja.html",
+        {
+            "sidebar": "hr",
+            "submenu": "hr_invoiceninja",
+            "invoice_ninja_url": cfg["url"],
+            "clients": clients,
+            "invoices": invoices,
+            "payments": payments,
+            "fetch_error": fetch_error,
         },
     )
 
