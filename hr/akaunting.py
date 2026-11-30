@@ -112,3 +112,34 @@ def push_expense_to_akaunting(amount, paid_at, description, reference):
         return False, f"Akaunting rejected transaction (HTTP {resp.status_code}): {resp.text[:250]}"
     except Exception as exc:
         return False, f"Failed to sync to Akaunting: {exc}"
+
+
+def fetch_akaunting_overview():
+    """Fetch items and recent transactions from Judy's Akaunting to display in HR."""
+    cfg = get_akaunting_config()
+    if not is_akaunting_configured():
+        return [], [], "Akaunting is not configured."
+
+    headers = _headers(cfg["company_id"])
+    items = []
+    transactions = []
+    error = None
+
+    try:
+        with httpx.Client(timeout=8.0, auth=(cfg["email"], cfg["password"])) as client:
+            items_resp = client.get(f"{cfg['url']}/api/items", headers=headers)
+            if items_resp.status_code == 200:
+                items = items_resp.json().get("data", [])[:15]
+
+            tx_resp = client.get(
+                f"{cfg['url']}/api/transactions",
+                params={"limit": 10},
+                headers=headers,
+            )
+            if tx_resp.status_code == 200:
+                transactions = tx_resp.json().get("data", [])[:10]
+    except Exception as exc:
+        error = f"Could not reach Akaunting: {exc}"
+
+    return items, transactions, error
+

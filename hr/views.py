@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from assets.models import Asset, AssignAsset, MaintenanceRecord
 from .akaunting import (
+    fetch_akaunting_overview,
     get_akaunting_config,
     is_akaunting_configured,
     push_expense_to_akaunting,
@@ -427,6 +428,10 @@ def akaunting_sync(request):
             (messages.success if ok else messages.error)(request, msg)
         return redirect("hr:akaunting_sync")
 
+    akaunting_items, akaunting_transactions, akaunting_fetch_error = (
+        fetch_akaunting_overview()
+    )
+
     return render(
         request,
         "hr/akaunting_sync.html",
@@ -439,6 +444,9 @@ def akaunting_sync(request):
             "payrolls": payrolls,
             "assets": assets_qs[:15],
             "maintenances": maint_qs[:15],
+            "akaunting_items": akaunting_items,
+            "akaunting_transactions": akaunting_transactions,
+            "akaunting_fetch_error": akaunting_fetch_error,
         },
     )
 
