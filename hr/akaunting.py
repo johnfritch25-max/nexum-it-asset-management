@@ -90,8 +90,10 @@ def push_expense_to_akaunting(amount, paid_at, description, reference):
             account_id, currency_code, category_id = _fetch_default_account_and_category(
                 client, cfg
             )
+            tx_number = f"{reference}-{int(datetime.now().timestamp()) % 100000}"
             payload = {
                 "type": "expense",
+                "number": tx_number,
                 "paid_at": paid_at_str,
                 "amount": float(amount),
                 "currency_code": currency_code,
